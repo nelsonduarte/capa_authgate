@@ -28,9 +28,9 @@ signing_key = "6C1D222D491FB88031E041A536CFB426101AA24B"
 [[dependencies]]
 name = "capa_server"
 git = "https://github.com/nelsonduarte/capa_server"
-pin = "v0.1.0"
+pin = "v0.2.0"
 pin_kind = "tag"
-commit = "d7c24b10cbc9e76077ed1f810dcf344f3b5fb494"
+commit = "40a01345174f1711052ce57577f7a317fdbcd9fd"
 signing_key = "6C1D222D491FB88031E041A536CFB426101AA24B"
 
 [[dependencies]]

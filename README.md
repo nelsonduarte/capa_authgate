@@ -441,16 +441,20 @@ leak is legal code.
 
 ## Building
 
-**Requires a released `capa` 1.18.1 or newer**, which is what
-`capa.toml` declares as `capa = ">=1.18.1"`. The compiler does not read
-that field, so it is stated here too rather than left implicit. Three
+**Requires a released `capa` 1.22.0 or newer**, which is what
+`capa.toml` declares as `capa = ">=1.22.0"`. The compiler does not read
+that field, so it is stated here too rather than left implicit. Four
 things put the floor where it is: `Serve`, which `service.capa` needs,
 shipped in 1.17.0; 1.18.0 is the first release whose binaries carry a
 SLSA provenance attestation, which the release guard verifies before it
-builds this package with them; and 1.18.1 is the first whose binary can
+builds this package with them; 1.18.1 is the first whose binary can
 run `capa test` at all, since before it the frozen binary could not
-spawn its own test subprocesses. Every release of this repository is
-gated on a clean-room build performed with exactly that floor version.
+spawn its own test subprocesses; and 1.22.0 is the first with the
+`borrow` parameter modifier, which the vendored capa_server v0.2.0 uses
+on its handler parameters so that its `Serve` ceiling verifies rather
+than failing closed on a `Fun` in a signature. Every release of this
+repository is gated on a clean-room build performed with exactly that
+floor version.
 
 **The GitHub CLI (`gh`) must be on your PATH.** Every dependency below
 declares a `verify_key`, and as of capa 1.18.1 that is read as a

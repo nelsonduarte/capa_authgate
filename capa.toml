@@ -54,8 +54,16 @@
 #           test failed with `unrecognized arguments: -m`. The clean room
 #           runs `capa test`, so a floor of 1.18.0 would name a compiler
 #           that cannot complete the flow this package documents.
+#   1.22.0  first release with the `borrow` parameter modifier. The
+#           vendored capa_server v0.2.0 marks its `serve_once` and
+#           `serve_connections` handler parameters `borrow`, which is
+#           what lets its `max = ["Serve"]` ceiling VERIFY: without it a
+#           Fun in a signature is an unprovable authority crossing and
+#           `capa --check-capabilities service.capa` fails closed on the
+#           dependency. Compiling that source needs a compiler that
+#           understands the keyword.
 #
-# The floor is therefore 1.18.1: the oldest compiler a consumer can
+# The floor is therefore 1.22.0: the oldest compiler a consumer can
 # follow the README with end to end. The field is documentation, not
 # enforcement, since the compiler does not read it. The guard is what
 # makes it true, by building this package with exactly the version the
@@ -64,7 +72,7 @@
 [package]
 name = "capa_authgate"
 version = "0.2.5"
-capa = ">=1.18.1"
+capa = ">=1.22.0"
 
 # THE PRODUCT CEILING. A ceiling is usually reached for by a library,
 # to bound what a consumer inherits. It is worth at least as much to an
@@ -131,7 +139,7 @@ verify_key = "6C1D222D491FB88031E041A536CFB426101AA24B"
 # not hand-rolled here; it is a pinned, signed dependency like the rest.
 [dependencies.capa_server]
 git = "https://github.com/nelsonduarte/capa_server"
-tag = "v0.1.0"
+tag = "v0.2.0"
 verify_key = "6C1D222D491FB88031E041A536CFB426101AA24B"
 
 # THE TWO DEPENDENCIES-OF-DEPENDENCIES, declared here because `capa
