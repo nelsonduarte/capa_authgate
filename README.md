@@ -331,13 +331,40 @@ hypothetical here: the HMAC key comes from `env.get`, which **is** a
 secret source, so the handler closure that captures it is labelled
 `@secret` and the analyzer reports it reaching `serve_once`.
 
-`service.capa` carries exactly one `declassify` about a secret, at that
-one site, with the argument written out: no path in `handle` derives any
-part of a `Response` from the key. Read the comment there, including
-what it admits, which is that past that line the analysis no longer
-guards the fact for you. Bind address and port are declassified
-separately, for the different and much weaker reason that a bind address
-is not a credential.
+`service.capa` carries exactly one `declassify` about a secret, on the
+value the handler closure **returns** (`handle(r, key, now)`, the
+`Response`), because that `Response` is the only thing `serve_once` puts
+on the wire and no path in `handle` derives any part of it from the key.
+That declassify audits the real flow, but it does **not** clear the
+check. `capa --check service.capa` still reports two warnings, one for
+`serve` and one for `conn`, each of the form `a @secret value is passed
+to 'serve_once' as serve, which reaches a public sink inside
+'serve_once'`. Those two are false positives from a known compiler
+over-approximation: `serve_once`'s cross-function field-effect summary
+is coarse and treats all its parameters as tainting one another, so a
+closure that captures the key marks the caller's `serve`/`conn` handle
+bindings `@secret` too. But a connection handle is the destination of a
+`send`, not its payload, and the captured key can reach the wire only
+inside the audited `Response`. The analyzer is sound and
+over-approximates in the safe direction. The service **deliberately does
+not** add a second, whole-closure declassify to silence them, because
+that would assert more than the true flow (it would downgrade the whole
+key-bearing closure, not just the audited `Response`). The precise fix,
+attributing the send sink to its payload rather than the connection
+handle, is a tracked compiler-side IFC improvement. Read the comment in
+`service.capa` for the full argument, including what it admits: past the
+declassify the analysis no longer guards that fact for you. Bind address
+and port are declassified separately, for the different and much weaker
+reason that a bind address is not a credential.
+
+The two residual warnings and this declassify are the **default** warn
+tier. The service does not compile under `@strict_ifc()`: with strict
+information flow the startup `panic`s (a missing or invalid
+`AUTHGATE_KEY`, a failed bind) become hard errors, because a `panic`
+taken under a secret-derived condition leaks one control-flow bit.
+Reaching the strict tier would mean restructuring those config-presence
+panics so their execution does not depend on a secret; that is tracked
+as future work, and the service makes **no** strict-tier claim.
 
 ### 5. `recv` data is `@public`, which is about confidentiality only
 
@@ -413,8 +440,12 @@ leaky_handler.capa: ok (198 items, 4259 expressions typed, 2137 bindings)
 
 The information-flow warning it emits does **not** catch this: it
 is the same warning `service.capa` gets for the innocent reason that its
-handler captures the key, and one `declassify` would silence it. What
-catches it is the ceiling, one level up:
+handler captures the key. A `declassify` would not turn that warning
+into the check that matters here; it only downgrades the specific flow
+it wraps, and even `service.capa`, which does declassify its handler's
+returned `Response`, still draws two residual `serve_once` warnings from
+a compiler over-approximation. What catches this leak is the ceiling,
+one level up:
 
 ```bash
 $ capa --check-capabilities leaky_handler.capa

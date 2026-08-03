@@ -27,8 +27,12 @@
 // that its handler captures the HMAC key read from `env.get`. The
 // warning is about the closure being labelled secret, not about what
 // the closure does with a `Net`. Do not read it as the leak being
-// found; if it were the check that mattered, one `declassify` would
-// silence it, exactly as service.capa's does.
+// found. The IFC warning is not the check that matters here, and a
+// `declassify` would not turn it into one: declassify only downgrades
+// the specific flow it wraps, so even service.capa, which declassifies
+// its handler's returned `Response`, still draws two residual
+// `serve_once` warnings from a compiler over-approximation (read the
+// comment there).
 //
 // What stops it is a different mechanism, one level up:
 //

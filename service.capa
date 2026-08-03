@@ -185,11 +185,13 @@ pub fun main(serve: Serve, env: Env, clock: Clock)
                 // THE ONE DECLASSIFICATION THAT IS ABOUT A SECRET, and
                 // it is worth reading twice. The handler closure
                 // captures `key`, which came from `env.get` and is
-                // therefore `@secret`; `serve_once` sends, and
-                // `Serve.send` is a PUBLIC SINK on its payload. So the
-                // analyzer reports the closure, correctly and by
-                // construction, because a closure's label covers
-                // everything it captured.
+                // therefore `@secret`, and `Serve.send` is a PUBLIC
+                // SINK on its payload. The declassify wraps the value
+                // the closure RETURNS -- `handle(r, key, now)`, the
+                // `Response` -- because that returned `Response` is the
+                // only thing `serve_once` ever puts on the wire, so it
+                // is the real flow to audit. With it there, the
+                // analyzer no longer reports the handler.
                 //
                 // What makes the flow safe is a fact about `handle`
                 // and not about the closure: no path in `handle`
@@ -200,12 +202,38 @@ pub fun main(serve: Serve, env: Env, clock: Clock)
                 // (see `error_code`) rather than any message built
                 // from the token or the key.
                 //
-                // Being honest about the cost: past this line the
+                // ONE DECLASSIFY DOES NOT CLEAR THE CHECK. `capa
+                // --check service.capa` still reports two warnings, one
+                // for `serve` and one for `conn`, each saying a
+                // `@secret` value reaches a public sink inside
+                // `serve_once`. Those two were investigated and are
+                // FALSE POSITIVES from a known compiler over-
+                // approximation: `serve_once`'s cross-function field-
+                // effect summary is coarse and treats all its
+                // parameters as tainting one another, so passing it a
+                // closure that captures the `@secret` key marks the
+                // caller's `serve` and `conn` bindings `@secret` too.
+                // But `serve` and `conn` are I/O handles -- a
+                // connection id is the DESTINATION of `send`, not its
+                // payload -- and the captured key can reach the wire
+                // only inside the returned `Response`, which the
+                // declassify above already audits. The analyzer is
+                // sound and over-approximates in the safe direction. We
+                // deliberately do NOT add a second, whole-closure
+                // declassify to silence them: that would assert far
+                // more than the true flow, downgrading the whole
+                // key-bearing closure instead of just the audited
+                // `Response`. The precise fix, attributing the send
+                // sink to its payload rather than the connection
+                // handle, is a tracked compiler-side IFC improvement.
+                //
+                // Being honest about the cost: past the declassify the
                 // analysis no longer guards that fact for us. If a
-                // future edit to `handle` did put the key on the wire,
-                // this declassification is what would let it through,
-                // which is exactly why it is one line, at one site,
-                // with the argument written out.
+                // future edit to `handle` did derive a `Response` from
+                // the key, this one declassification is what would let
+                // it through, which is exactly why it is one line, on
+                // the returned `Response`, with the argument written
+                // out.
                 let handler = fun (r: Request) -> Response => declassify(handle(r, key, now),
                     reason: "the handler captures the HMAC key only to verify the token; the key is used to check the signature and is never echoed, so no byte of this Response is derived from it")
                 let _ = serve_once(listener, conn, default_config(), handler)
