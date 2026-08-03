@@ -206,8 +206,8 @@ pub fun main(serve: Serve, env: Env, clock: Clock)
                 // this declassification is what would let it through,
                 // which is exactly why it is one line, at one site,
                 // with the argument written out.
-                let handler = declassify(fun (r: Request) -> Response => handle(r, key, now),
-                    reason: "the handler captures the HMAC key, which is used only to recompute a tag inside the pure verifier; no Response is derived from it")
+                let handler = fun (r: Request) -> Response => declassify(handle(r, key, now),
+                    reason: "the handler captures the HMAC key only to verify the token; the key is used to check the signature and is never echoed, so no byte of this Response is derived from it")
                 let _ = serve_once(listener, conn, default_config(), handler)
                 let _ = listener.close(conn)
                 served = served + 1
