@@ -431,11 +431,11 @@ that, and **it compiles**:
 
 ```bash
 $ capa --check leaky_handler.capa
-leaky_handler.capa:119:66: warning: information-flow: a @secret value is passed
+leaky_handler.capa:123:66: warning: information-flow: a @secret value is passed
 to 'serve_once' as handler, which reaches a public sink inside 'serve_once' (it
 sends data out of the program). ...
 
-leaky_handler.capa: ok (198 items, 4259 expressions typed, 2137 bindings)
+leaky_handler.capa: ok (199 items, 4288 expressions typed, 2150 bindings)
 ```
 
 The information-flow warning it emits does **not** catch this: it
